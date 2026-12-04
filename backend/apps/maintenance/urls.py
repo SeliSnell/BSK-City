@@ -1,0 +1,79 @@
+from django.urls import path
+
+from .views import (
+    ManagementMaintenanceRequestDetailView,
+    ManagementMaintenanceRequestListView,
+    ManagementMaintenanceRequestUpdateView,
+    WorkOrderDetailView,
+    WorkOrderListView,
+    WorkOrderAssigneeListView,
+    WorkOrderAssignmentView,
+    WorkOrderStatusView,
+    WorkOrderCostsView,
+    WorkOrderPhotosView,
+    WorkOrderPhotoDownloadView,
+    PropertyMaintenanceHistoryView,
+)
+
+urlpatterns = [
+    path(
+        "work-orders/",
+        WorkOrderListView.as_view(),
+        name="work-order-list",
+    ),
+    path(
+        "work-orders/<uuid:work_order_id>/",
+        WorkOrderDetailView.as_view(),
+        name="work-order-detail",
+    ),
+    path(
+        "work-orders/<uuid:work_order_id>/assign/",
+        WorkOrderAssignmentView.as_view(),
+        name="work-order-assign",
+    ),
+    path(
+        "work-orders/<uuid:work_order_id>/status/",
+        WorkOrderStatusView.as_view(),
+        name="work-order-status",
+    ),
+    path(
+        "work-orders/<uuid:work_order_id>/costs/",
+        WorkOrderCostsView.as_view(),
+        name="work-order-costs",
+    ),
+    path(
+        "work-orders/<uuid:work_order_id>/photos/",
+        WorkOrderPhotosView.as_view(),
+        name="work-order-photos",
+    ),
+    path(
+        "work-orders/<uuid:work_order_id>/photos/<uuid:photo_id>/download/",
+        WorkOrderPhotoDownloadView.as_view(),
+        name="work-order-photo-download",
+    ),
+    path(
+        "properties/<uuid:property_id>/maintenance-history/",
+        PropertyMaintenanceHistoryView.as_view(),
+        name="property-maintenance-history",
+    ),
+    path(
+        "work-order-assignees/",
+        WorkOrderAssigneeListView.as_view(),
+        name="work-order-assignees",
+    ),
+    path(
+        "requests/",
+        ManagementMaintenanceRequestListView.as_view(),
+        name="maintenance-request-list",
+    ),
+    path(
+        "requests/<uuid:request_id>/",
+        ManagementMaintenanceRequestDetailView.as_view(),
+        name="maintenance-request-detail",
+    ),
+    path(
+        "requests/<uuid:request_id>/updates/",
+        ManagementMaintenanceRequestUpdateView.as_view(),
+        name="maintenance-request-update",
+    ),
+]

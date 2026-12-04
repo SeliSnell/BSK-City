@@ -1,0 +1,39 @@
+the-chat.md is part of a conversation i had with an ai model.. the-prompt.md is the prompt generated from the the conversation so we can implement it. there is also architecture.md and implementation.md has more context on what we are doing and master tracker.md is where we track the progress of the project..
+
+we ra bout to work on the first task.**P1-SETUP-01**.. when done check it off the tasklist theen i can let you know when to proceed
+
+
+
+
+
+
+
+
+
+the-chat.md is part of a conversation i had with an ai model.. the-prompt.md is the prompt generated from the the conversation so we can implement it. there is also architecture.md and implementation.md has more context on what we are doing and master tracker.md is where we track the progress of the project..
+
+take a look and understand what we are doing.
+
+we are about to work on the first task.**P1-ORG-01**.. when done check it off the tasklist theen i can let you know when to proceed
+
+
+
+
+
+------------
+
+the-chat.md is part of a conversation i had with an ai model.. the-prompt.md is the prompt generated from the the conversation so we can implement it. there is also architecture.md and implementation.md has more context on what we are doing and master tracker.md is where we track the progress of the project..
+
+take a look and understand what we are doing.
+
+we are about to work on the first task.**P1-LEASE-01**.. when done check it off the tasklist then i can let you know when to proceed
+docker is running.. lets use it to test the project
+----------------------
+
+
+lets proceed to P1-ORG-02.. when done we check it off so i can let you know when to proceed
+
+
+
+
+lets proceed to **P1-OWN-01**.. when done we check it off so i can let you know when to proceed. make sure you take a look at the appropriate .md files for context on what to do..

@@ -1,0 +1,75 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html, body, #root {
+    min-height: 100%;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background-color: #f8fafc;
+    color: #0f172a;
+  }
+}
+
+@layer utilities {
+  html.dark body {
+    background-color: #0b1220;
+    color: #e2e8f0;
+  }
+
+  html.dark [class~="bg-surface-50"] { background-color: #0b1220; }
+  html.dark [class~="bg-surface-100"] { background-color: #131f33; }
+  html.dark [class~="bg-white"] { background-color: #111d30; }
+  html.dark [class~="bg-white/95"] { background-color: rgb(17 29 48 / 95%); }
+  html.dark [class~="text-surface-950"],
+  html.dark [class~="text-surface-900"] { color: #f1f5f9; }
+  html.dark [class~="text-surface-800"] { color: #e2e8f0; }
+  html.dark [class~="text-surface-700"] { color: #cbd5e1; }
+  html.dark [class~="text-surface-600"] { color: #b6c3d4; }
+  html.dark [class~="text-surface-500"] { color: #94a3b8; }
+  html.dark [class~="border-surface-100"],
+  html.dark [class~="border-surface-200"] { border-color: #26354d; }
+  html.dark [class~="border-surface-300"] { border-color: #3a4b64; }
+}
+
+html.dark .text-primary-700,
+html.dark .text-primary-800 { color: #93c5fd; }
+html.dark .text-primary-900 { color: #bfdbfe; }
+html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+html.dark textarea,
+html.dark select {
+  background-color: #111d30;
+  color: #f1f5f9;
+  border-color: #3a4b64;
+}
+html.dark input:-webkit-autofill,
+html.dark input:-webkit-autofill:hover,
+html.dark input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px #111d30 inset;
+  -webkit-text-fill-color: #f1f5f9;
+  caret-color: #f1f5f9;
+}
+
+/* Custom scrollbars for data tables and panels */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+

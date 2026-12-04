@@ -1,0 +1,14 @@
+Hello {{ user.first_name|default:"there" }},
+
+{{ organization.name }} has invited you to activate your resident account.
+
+Set a password and activate your account using this link:
+{% autoescape off %}
+{{ activation_url }}
+{% endautoescape %}
+
+This invitation link expires after the configured password-reset token lifetime. If you did not expect this invitation, you can ignore this email.
+
+—
+BSK City Estate & Property Management Platform
+Accra, Ghana

@@ -1,0 +1,248 @@
+services:
+  # -------------------------------------------------------------
+  # PostgreSQL Database
+  # -------------------------------------------------------------
+  db:
+    image: postgres:16-alpine
+    container_name: bsk_city_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-bsk_city_db}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-bsk_city_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - bsk_network
+
+  # -------------------------------------------------------------
+  # Redis - Cache & Celery Broker
+  # -------------------------------------------------------------
+  redis:
+    image: redis:7-alpine
+    container_name: bsk_city_redis
+    restart: unless-stopped
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - bsk_network
+
+  # -------------------------------------------------------------
+  # Django Web Application (API Backend)
+  # -------------------------------------------------------------
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: bsk_city_backend
+    restart: unless-stopped
+    command: >
+      sh -c "python manage.py migrate --noinput &&
+             python manage.py runserver 0.0.0.0:8000"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/admin/login/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    volumes:
+      - ./backend:/app
+      - media_data:/app/media
+      - private_media_data:/app/private_media
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.development
+      SECRET_KEY: ${SECRET_KEY:-django-insecure-bsk-dev-secret-key-change-in-production}
+      DEBUG: "True"
+      CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:-http://localhost:5173,http://localhost:5174,http://localhost:5175,http://127.0.0.1:5173,http://127.0.0.1:5174,http://127.0.0.1:5175}
+      POSTGRES_DB: ${POSTGRES_DB:-bsk_city_db}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      REDIS_URL: redis://redis:6379/0
+      RESIDENT_PORTAL_URL: ${RESIDENT_PORTAL_URL:-http://localhost:5175}
+      MANAGEMENT_PORTAL_URL: ${MANAGEMENT_PORTAL_URL:-http://localhost:5173}
+      OPERATIONS_PORTAL_URL: ${OPERATIONS_PORTAL_URL:-http://localhost:5174}
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/0
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - bsk_network
+
+  # -------------------------------------------------------------
+  # Celery Worker (Async Tasks: Emails, Reminders, PDF Receipts)
+  # -------------------------------------------------------------
+  celery_worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: bsk_city_celery_worker
+    restart: unless-stopped
+    command: celery -A config worker -l info
+    volumes:
+      - ./backend:/app
+      - media_data:/app/media
+      - private_media_data:/app/private_media
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.development
+      SECRET_KEY: ${SECRET_KEY:-django-insecure-bsk-dev-secret-key-change-in-production}
+      POSTGRES_DB: ${POSTGRES_DB:-bsk_city_db}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/0
+    depends_on:
+      backend:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      db:
+        condition: service_healthy
+    networks:
+      - bsk_network
+
+  # -------------------------------------------------------------
+  # Celery Beat (Periodic Tasks: Rent schedules, Expiry reminders)
+  # -------------------------------------------------------------
+  celery_beat:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: bsk_city_celery_beat
+    restart: unless-stopped
+    command: celery -A config beat -l info
+    volumes:
+      - ./backend:/app
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.development
+      SECRET_KEY: ${SECRET_KEY:-django-insecure-bsk-dev-secret-key-change-in-production}
+      POSTGRES_DB: ${POSTGRES_DB:-bsk_city_db}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/0
+    depends_on:
+      celery_worker:
+        condition: service_started
+    networks:
+      - bsk_network
+
+  # -------------------------------------------------------------
+  # 1. Management Frontend (Port 5173 · Admins, Managers, Finance)
+  # -------------------------------------------------------------
+  frontend_management:
+    build:
+      context: ./frontend-management
+      dockerfile: Dockerfile.dev
+    container_name: bsk_city_frontend_management
+    restart: unless-stopped
+    command: npm run dev -- --host 0.0.0.0 --port 5173
+    volumes:
+      - ./frontend-management:/app
+      - /app/node_modules
+    ports:
+      - "${FRONTEND_MANAGEMENT_PORT:-5173}:5173"
+    environment:
+      VITE_API_URL: /api/v1
+      API_PROXY_TARGET: http://backend:8000
+      VITE_OPERATIONS_PORTAL_URL: ${OPERATIONS_PORTAL_URL:-http://localhost:5174/dashboard}
+      VITE_RESIDENT_PORTAL_URL: ${RESIDENT_PORTAL_URL:-http://localhost:5175/login}
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - bsk_network
+
+  # -------------------------------------------------------------
+  # 2. Operations Frontend (Port 5174 · Field Officers, Contractors - Phase 3)
+  # -------------------------------------------------------------
+  frontend_operations:
+    build:
+      context: ./frontend-operations
+      dockerfile: Dockerfile.dev
+    container_name: bsk_city_frontend_operations
+    restart: unless-stopped
+    command: npm run dev -- --host 0.0.0.0 --port 5174
+    volumes:
+      - ./frontend-operations:/app
+      - /app/node_modules
+    ports:
+      - "${FRONTEND_OPERATIONS_PORT:-5174}:5174"
+    environment:
+      VITE_API_URL: /api/v1
+      API_PROXY_TARGET: http://backend:8000
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - bsk_network
+
+  # -------------------------------------------------------------
+  # 3. Resident Frontend (Port 5175 · Tenants, Occupants - Phase 2)
+  # -------------------------------------------------------------
+  frontend_resident:
+    build:
+      context: ./frontend-resident
+      dockerfile: Dockerfile.dev
+    container_name: bsk_city_frontend_resident
+    restart: unless-stopped
+    command: npm run dev -- --host 0.0.0.0 --port 5175
+    volumes:
+      - ./frontend-resident:/app
+      - /app/node_modules
+    ports:
+      - "${FRONTEND_RESIDENT_PORT:-5175}:5175"
+    environment:
+      VITE_API_URL: /api/v1
+      API_PROXY_TARGET: http://backend:8000
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - bsk_network
+
+# ---------------------------------------------------------------
+# Persistent Volumes
+# ---------------------------------------------------------------
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+  media_data:
+    driver: local
+  private_media_data:
+    driver: local
+
+# ---------------------------------------------------------------
+# Network
+# ---------------------------------------------------------------
+networks:
+  bsk_network:
+    driver: bridge

@@ -8,7 +8,9 @@ FROM node:22-alpine AS build-stage
 WORKDIR /app
 
 ARG VITE_OPERATIONS_PORTAL_URL=https://ops.bskcity.com/dashboard
+ARG VITE_RESIDENT_PORTAL_URL=https://resident.bskcity.com/login
 ENV VITE_OPERATIONS_PORTAL_URL=$VITE_OPERATIONS_PORTAL_URL
+ENV VITE_RESIDENT_PORTAL_URL=$VITE_RESIDENT_PORTAL_URL
 
 COPY package.json package-lock.json* ./
 RUN npm install

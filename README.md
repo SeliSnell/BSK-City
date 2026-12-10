@@ -48,7 +48,7 @@ For development-only test users, see [TEST-ACCOUNTS.md](TEST-ACCOUNTS.md). Never
 
 ## Production
 
-Production deployment configuration is provided in `docker-compose.prod.yml`. Set strong, unique secrets and deployment-specific environment values before using it. Do not expose development settings or commit a real `.env` file.
+For Coolify deployment, follow [COOLIFY-DEPLOYMENT.md](COOLIFY-DEPLOYMENT.md). The production Compose file does not publish fixed host ports; Coolify routes configured domains to each frontend's internal port.
 
 ## Repository documents
 

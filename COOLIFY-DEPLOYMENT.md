@@ -7,7 +7,7 @@ This repository deploys as one Docker Compose application with PostgreSQL, Redis
 1. Add this Git repository as a **Docker Compose** resource.
 2. Set the base directory to the repository root.
 3. Set the Compose file to `docker-compose.prod.yml`.
-4. Add the environment variables below in the resource's Environment Variables page. Mark secrets as secret values.
+4. Add the environment variables below in this resource's Environment Variables page. Mark passwords and `SECRET_KEY` as secret values. Save them on the production resource, not only in a preview environment.
 5. Save the resource before deploying so Coolify can parse the Compose services.
 
 ## 2. Configure domains
@@ -40,6 +40,10 @@ RESIDENT_PORTAL_URL=https://resident.example.com/login
 ```
 
 Generate a distinct Django secret and database password for this deployment. Do not reuse `.env.example` values or commit deployment secrets. Production settings refuse to start with a missing/short Django secret or an empty `ALLOWED_HOSTS`.
+
+Enter actual non-empty values in Coolify. Do not paste only the variable names, leave values blank, or add a trailing `\` to continue lines. If using Developer view, paste ordinary `.env` assignments one per line; `#` comments are fine. A blank value is treated as missing. Compose marks these settings as required and will stop before containers start if one is absent.
+
+For example, replace every `example.com` hostname with the exact hostnames assigned to the three frontend services. `ALLOWED_HOSTS` contains hostnames without `https://`; `CSRF_TRUSTED_ORIGINS`, `CORS_ALLOWED_ORIGINS`, and the three portal URLs use full `https://` URLs. Generate a strong random `SECRET_KEY` (at least 50 characters) and unique database password locally, then paste them directly into Coolify without sharing them in chat.
 
 Email is needed for invitations and password recovery. Set these variables to your SMTP provider's values:
 

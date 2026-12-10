@@ -8,7 +8,8 @@ This repository deploys as one Docker Compose application with PostgreSQL, Redis
 2. Set the base directory to the repository root.
 3. Set the Compose file to `docker-compose.prod.yml`.
 4. Add the environment variables below in this resource's Environment Variables page. Mark passwords and `SECRET_KEY` as secret values. Save them on the production resource, not only in a preview environment.
-5. Save the resource before deploying so Coolify can parse the Compose services.
+5. Under **Advanced > Build**, set build arguments to **Managed manually in Dockerfile**. The management Dockerfile declares its two public portal URL build arguments, while database credentials and Django/email secrets are runtime settings and must not be passed as build arguments.
+6. Save the resource before deploying so Coolify can parse the Compose services.
 
 ## 2. Configure domains
 
@@ -20,7 +21,7 @@ In the Domains setting for each frontend service, assign a hostname and select t
 | `frontend_operations` | `ops.example.com` | 80 |
 | `frontend_resident` | `resident.example.com` | 80 |
 
-Use real domains under your control. Point their DNS records at the Coolify proxy and enable HTTPS for each domain in Coolify. No port should be published on the host. The backend is intentionally private to the Compose network; each frontend's Nginx proxies `/api/`, `/admin/`, and `/static/` to it.
+Use real domains under your control. Point their DNS records at the Coolify proxy and enable HTTPS for each domain in Coolify. Coolify's generated `sslip.io` test domains use HTTP only; for those temporary test domains set `SECURE_SSL_REDIRECT=False`. Set it to `True` (or omit it) for real HTTPS domains. No port should be published on the host. The backend is intentionally private to the Compose network; each frontend's Nginx proxies `/api/`, `/admin/`, and `/static/` to it.
 
 Set the portal URL variables to those same HTTPS URLs. The management frontend embeds the operations and resident URLs at image build time, so changing either URL requires a redeploy/rebuild.
 
@@ -48,6 +49,7 @@ For example, replace every `example.com` hostname with the exact hostnames assig
 Email is needed for invitations and password recovery. Set these variables to your SMTP provider's values:
 
 ```dotenv
+EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend
 EMAIL_HOST=smtp.example.com
 EMAIL_PORT=587
 EMAIL_HOST_USER=<smtp-username>
@@ -55,6 +57,8 @@ EMAIL_HOST_PASSWORD=<smtp-password>
 EMAIL_USE_TLS=True
 DEFAULT_FROM_EMAIL=BSK City <noreply@example.com>
 ```
+
+SMTP is optional for getting the application online. With no SMTP configuration, leave `EMAIL_BACKEND` as `django.core.mail.backends.console.EmailBackend` (the Compose default); messages are written to backend logs, so invitations and password resets are not delivered. Configure SMTP and select the SMTP backend before using those email flows.
 
 ## 4. Storage and operations
 
